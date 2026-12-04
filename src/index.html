@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Retros Against Humanity</title>
+  <link rel="stylesheet" href="main.css" />
+  <script type="module" src="app.ts"></script>
+</head>
+
+<body>
+  <main x-data="retro" @keydown.window="onKey($event)">
+    <div class="lock" x-show="locked" x-transition.opacity>
+      <form class="lock__box" @submit.prevent="unlock()">
+        <div class="lock__icon">🔒</div>
+        <h2>The decks are encrypted</h2>
+        <p>Enter the password you got from the facilitator. It's only kept until you close this tab.</p>
+        <input type="password" x-model="password" placeholder="Password" autocomplete="current-password"
+          x-effect="locked && $nextTick(() => $el.focus())" />
+        <p class="lock__error" x-show="passwordError">That password is not right.</p>
+        <button class="pill pill--active" :disabled="unlocking || !password"
+          x-text="unlocking ? 'Unlocking…' : '🗝️ Unlock'"></button>
+        <button type="button" class="lock__alt" @click="useCustomOnly()">Use my own cards only</button>
+      </form>
+    </div>
+    <nav class="deck-picker" aria-label="Choose a deck">
+      <template x-for="d in deckOptions()" :key="d.id">
+        <button class="pill" :class="{ 'pill--active': d.id === deckId }" :aria-pressed="d.id === deckId"
+          @click="selectDeck(d.id)" x-text="d.label"></button>
+      </template>
+    </nav>
+
+    <div class="card-slot">
+      <div class="card card--intro" x-show="expanded" x-transition:enter="card--enter"
+        x-transition:enter-start="card--enter-start" x-transition:enter-end="card--enter-end"
+        x-transition:leave="card--leave" x-transition:leave-start="card--leave-start"
+        x-transition:leave-end="card--leave-end">
+        <template x-if="currentCard">
+          <p class="card__question" x-text="currentCard"></p>
+        </template>
+        <template x-if="!currentCard && !isEndOfDeck()">
+          <div>
+            <p class="card__question">Retros Against Humanity</p>
+            <ol class="card__rules">
+              <li>🎲 Draw a card</li>
+              <li>✍️ Jot down your answers</li>
+              <li>👍 Choose the winner</li>
+              <li>💬 Discuss the winning answer</li>
+            </ol>
+          </div>
+        </template>
+        <template x-if="isEndOfDeck()">
+          <div>
+            <p class="card__question">😅</p>
+            <p class="card__question">You've reached the end of the deck.</p>
+          </div>
+        </template>
+      </div>
+      <p class="card-slot__counter">
+        <span x-text="numRemainingCards()"></span> left in the deck
+      </p>
+    </div>
+
+    <div class="controls">
+      <button x-show="!isEndOfDeck()" class="btn" :class="{ 'btn--rolling': rolling }" @click="pickRandomCard()"
+        aria-label="Draw a card (space)" title="Draw a card (space)">
+        <span class="btn__die">🎲</span>
+      </button>
+      <button x-show="isEndOfDeck()" class="btn" @click="reset()" aria-label="Shuffle again" title="Shuffle again">🔄</button>
+      <button x-show="currentCard" class="btn btn--small" :disabled="!canSkip()" @click="skipCard()"
+        aria-label="Skip this card (s)" title="Skip: put this card back and draw another (s)">⏭️</button>
+    </div>
+
+    <div class="timer" x-show="currentCard" :class="{ 'timer--done': timerDone }">
+      <button class="pill" :class="{ 'pill--active': timerRunning && timerLabel === 'write' }"
+        @click="toggleTimer('write', 120)" title="Shortcut: 1">✍️ Write 2:00</button>
+      <span class="timer__display" x-show="timerRunning || timerDone" x-text="timerDone ? 'Time!' : timerText()"
+        aria-live="polite"></span>
+      <button class="pill" :class="{ 'pill--active': timerRunning && timerLabel === 'discuss' }"
+        @click="toggleTimer('discuss', 300)" title="Shortcut: 2">💬 Discuss 5:00</button>
+    </div>
+
+    <section class="capture" x-show="currentCard" aria-label="Capture the outcome">
+      <input type="text" placeholder="Winning answer" x-model="answer" @input.debounce.400ms="commitEntry()" />
+      <div class="capture__row">
+        <input type="text" placeholder="Action" x-model="action" @input.debounce.400ms="commitEntry()" />
+        <input type="text" class="capture__owner" placeholder="Owner" x-model="owner"
+          @input.debounce.400ms="commitEntry()" />
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <span class="toolbar__count"
+        x-text="entries.length === 1 ? '1 card captured' : entries.length + ' cards captured'"></span>
+      <button class="pill" @click="copyActions()">📋 Copy</button>
+      <button class="pill" @click="downloadActions()">⬇️ .md</button>
+      <button class="pill" x-show="entries.length > 0" @click="clearActions()"
+        x-text="confirmClear ? 'Sure? Click again' : '🗑️ Clear'"></button>
+      <button class="pill" @click="togglePresent()" :class="{ 'pill--active': present }" title="Shortcut: p">🖥️
+        Beamer</button>
+      <button class="pill" @click="showCustom = !showCustom" :class="{ 'pill--active': showCustom }">✏️ Custom
+        cards</button>
+    </section>
+
+    <section class="custom" x-show="showCustom" x-transition>
+      <label for="custom-cards">One card per line. Use _____ for the blank (added at the end if you leave it
+        out). Saved in this browser only.</label>
+      <textarea id="custom-cards" rows="8" x-model="customText"
+        placeholder="The thing we should have automated last sprint is _____."></textarea>
+      <button class="pill pill--active" @click="saveCustom()">Save and use</button>
+    </section>
+
+    <p class="shortcuts">Space: draw · S: skip · 1/2: timers · P: beamer</p>
+
+    <div class="toast" x-show="toast" x-transition.opacity x-text="toast" role="status"></div>
+  </main>
+
+  <footer class="credits">
+    <a href="https://github.com/muchzill4/retros-against-humanity"><img class="credits__logo" src="assets/mc4-logo.svg"
+        alt="muchzill4" height="25" /></a>
+    got inspired by
+    <a href="https://www.cardsagainsthumanity.com"><img class="credits__logo" src="assets/cah-logo.png"
+        alt="Cards Against Humanity" height="25" /></a>
+    and
+    <a href="https://www.boxuk.com/insight/retros-against-humanity/"><img class="credits__logo"
+        src="assets/boxuk-logo.svg" alt="Box UK" height="25" /></a>
+  </footer>
+</body>
+
+</html>

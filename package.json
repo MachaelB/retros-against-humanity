@@ -1,0 +1,14 @@
+{
+  "name": "Retros Against Humanity",
+  "source": "src/index.html",
+  "scripts": {
+    "start": "parcel",
+    "build": "parcel build --public-url ."
+  },
+  "devDependencies": {
+    "parcel": "^2.9.2"
+  },
+  "dependencies": {
+    "alpinejs": "^3.12.2"
+  }
+}
