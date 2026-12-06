@@ -10,4 +10,10 @@ So, grab some post-its and get ready for a fun and engaging retrospective like n
 
 ## Decks
 
+Direct links per deck:
+
+- [Cloud Programma](https://machaelb.github.io/retros-against-humanity/?deck=programma)
+- [GCP](https://machaelb.github.io/retros-against-humanity/?deck=gcp)
+- [GCP-G](https://machaelb.github.io/retros-against-humanity/?deck=airgapped)
+
 The built-in card decks live in `src/decks/*.json` as plain lists of prompts. Use `_____` for the blank.
