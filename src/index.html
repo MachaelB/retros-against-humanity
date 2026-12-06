@@ -11,19 +11,6 @@
 
 <body>
   <main x-data="retro" @keydown.window="onKey($event)">
-    <div class="lock" x-show="locked" x-transition.opacity>
-      <form class="lock__box" @submit.prevent="unlock()">
-        <div class="lock__icon">🔒</div>
-        <h2>The decks are encrypted</h2>
-        <p>Enter the password you got from the facilitator. It's only kept until you close this tab.</p>
-        <input type="password" x-model="password" placeholder="Password" autocomplete="current-password"
-          x-effect="locked && $nextTick(() => $el.focus())" />
-        <p class="lock__error" x-show="passwordError">That password is not right.</p>
-        <button class="pill pill--active" :disabled="unlocking || !password"
-          x-text="unlocking ? 'Unlocking…' : '🗝️ Unlock'"></button>
-        <button type="button" class="lock__alt" @click="useCustomOnly()">Use my own cards only</button>
-      </form>
-    </div>
     <nav class="deck-picker" aria-label="Choose a deck">
       <template x-for="d in deckOptions()" :key="d.id">
         <button class="pill" :class="{ 'pill--active': d.id === deckId }" :aria-pressed="d.id === deckId"

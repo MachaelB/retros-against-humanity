@@ -1,4 +1,4 @@
-import { BUILT_IN_DECKS, Card, Deck, DeckId, parseCustomCards, unlockDecks, unlockWithRemembered } from "./cards";
+import { BUILT_IN_DECKS, Card, Deck, DeckId, parseCustomCards } from "./cards";
 
 type Entry = { card: Card; answer: string; action: string; owner: string };
 
@@ -78,46 +78,11 @@ export default () => {
     showCustom: false,
     present: load<boolean>(KEYS.present, false),
 
-    // encryption
-    locked: true,
-    unlockVersion: 0, // bumped after decrypting, so Alpine re-renders the deck picker
-    password: "",
-    passwordError: false,
-    unlocking: false,
-
-    async init() {
+    init() {
       document.body.classList.toggle("present", this.present);
-      const opened = await unlockWithRemembered();
-      if (opened > 0) this.afterUnlock();
-    },
-
-    async unlock() {
-      if (!this.password) return;
-      this.unlocking = true;
-      const opened = await unlockDecks([this.password]);
-      this.unlocking = false;
-      if (opened === 0) {
-        this.passwordError = true;
-        return;
-      }
-      this.password = "";
-      this.afterUnlock();
-    },
-
-    useCustomOnly() {
-      this.locked = false;
-      this.showCustom = true;
-      if (this.customCards().length) this.selectDeck("custom", true);
-    },
-
-    afterUnlock() {
-      this.unlockVersion++;
-      this.locked = false;
-      this.passwordError = false;
       const param = new URLSearchParams(window.location.search).get("deck");
-      const options = this.deckOptions();
-      const valid = options.some((d) => d.id === param);
-      this.deckId = valid ? (param as DeckId) : (options[0]?.id ?? "programma");
+      const valid = this.deckOptions().some((d) => d.id === param);
+      if (valid) this.deckId = param as DeckId;
       this.deck = new Deck(this.cardsFor(this.deckId));
     },
 
@@ -127,8 +92,7 @@ export default () => {
     },
 
     deckOptions() {
-      void this.unlockVersion;
-      const options: { id: DeckId; label: string }[] = BUILT_IN_DECKS.filter((d) => d.cards.length).map(({ id, label }) => ({ id, label }));
+      const options: { id: DeckId; label: string }[] = BUILT_IN_DECKS.map(({ id, label }) => ({ id, label }));
       const n = this.customCards().length;
       if (n > 0) options.push({ id: "custom", label: `Custom (${n})` });
       return options;

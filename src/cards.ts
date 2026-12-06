@@ -1,7 +1,6 @@
-import programmaEnc from "./decks/programma.enc.json";
-import gcpEnc from "./decks/gcp.enc.json";
-import gcpgEnc from "./decks/gcpg.enc.json";
-import { decryptJson, Envelope, rememberedPasswords, rememberPassword } from "./crypt";
+import programma from "./decks/programma.json";
+import gcp from "./decks/gcp.json";
+import gcpg from "./decks/gcpg.json";
 
 export type Card = string;
 
@@ -28,38 +27,11 @@ export class Deck {
 
 export type DeckId = "programma" | "gcp" | "airgapped" | "custom";
 
-// Decks are stored encrypted in the repo (see README). `cards` stays empty until unlocked.
-export const BUILT_IN_DECKS: { id: DeckId; label: string; env: Envelope; cards: Card[] }[] = [
-  { id: "programma", label: "Cloud Programma", env: programmaEnc as Envelope, cards: [] },
-  { id: "gcp", label: "GCP", env: gcpEnc as Envelope, cards: [] },
-  { id: "airgapped", label: "GCP-G", env: gcpgEnc as Envelope, cards: [] },
+export const BUILT_IN_DECKS: { id: DeckId; label: string; cards: Card[] }[] = [
+  { id: "programma", label: "Cloud Programma", cards: programma },
+  { id: "gcp", label: "GCP", cards: gcp },
+  { id: "airgapped", label: "GCP-G", cards: gcpg },
 ];
-
-/** Decrypts every deck that opens with one of the given passwords. Returns how many opened. */
-export async function unlockDecks(passwords: string[]): Promise<number> {
-  let opened = 0;
-  for (const deck of BUILT_IN_DECKS) {
-    if (deck.cards.length) {
-      opened++;
-      continue;
-    }
-    for (const pw of passwords) {
-      try {
-        deck.cards = await decryptJson<Card[]>(deck.env, pw);
-        rememberPassword(pw);
-        opened++;
-        break;
-      } catch {
-        /* try next password */
-      }
-    }
-  }
-  return opened;
-}
-
-export async function unlockWithRemembered(): Promise<number> {
-  return unlockDecks(rememberedPasswords());
-}
 
 export function parseCustomCards(text: string): Card[] {
   return text
